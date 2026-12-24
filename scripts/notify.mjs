@@ -11,7 +11,8 @@ const SEUIL_PANNE_J = +(E.SEUIL_PANNE_JOURS || 7);
 const SEUIL_BLOQUEE_J = +(E.SEUIL_BLOQUEE_JOURS || 2);
 if (!BASE || !KEY) { console.error('SUPABASE_URL et SUPABASE_SERVICE_KEY sont obligatoires'); process.exit(1); }
 
-const H = { apikey: KEY, Authorization: 'Bearer ' + KEY, 'Content-Type': 'application/json' };
+// Nouvelles clés Supabase (sb_secret_...) : uniquement l'en-tête apikey ; anciennes clés JWT (service_role) : aussi Bearer
+const H = { apikey: KEY, ...(KEY.startsWith('sb_') ? {} : { Authorization: 'Bearer ' + KEY }), 'Content-Type': 'application/json' };
 async function get(t, q = '') {
   const out = []; let from = 0;
   for (;;) {
