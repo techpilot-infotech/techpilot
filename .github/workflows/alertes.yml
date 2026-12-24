@@ -1,0 +1,36 @@
+name: Alertes et rapports TECHPILOT
+on:
+  schedule:
+    - cron: '0 6 * * *'   # 06:00 UTC = 07:00 à Douala, tous les jours
+  workflow_dispatch:
+    inputs:
+      force_report:
+        description: "Forcer un rapport (hebdo ou mensuel) ; laisser vide pour le calendrier normal"
+        required: false
+        default: ''
+      dry_run:
+        description: "Test : n'envoie rien (1 = oui)"
+        required: false
+        default: '0'
+permissions:
+  contents: read
+jobs:
+  alertes:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: '20' }
+      - run: npm install --no-save nodemailer@6
+      - run: node scripts/notify.mjs
+        env:
+          SUPABASE_URL: ${{ secrets.SUPABASE_URL }}
+          SUPABASE_SERVICE_KEY: ${{ secrets.SUPABASE_SERVICE_KEY }}
+          SMTP_HOST: ${{ secrets.SMTP_HOST }}
+          SMTP_PORT: ${{ secrets.SMTP_PORT }}
+          SMTP_USER: ${{ secrets.SMTP_USER }}
+          SMTP_PASS: ${{ secrets.SMTP_PASS }}
+          MAIL_FROM: ${{ secrets.MAIL_FROM }}
+          APP_URL: https://techpilot-infotech.github.io/techpilot/
+          FORCE_REPORT: ${{ github.event.inputs.force_report }}
+          DRY_RUN: ${{ github.event.inputs.dry_run }}
