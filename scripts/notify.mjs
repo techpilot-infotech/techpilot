@@ -92,7 +92,7 @@ for (const e of equips || []) {
 for (const d of docs || []) {
   const e = eqById[d.equipement_id]; if (!e || !d.date_expiration) continue;
   const j = diff(d.date_expiration, todayStr);
-  const seuil = j < 0 ? 0 : j <= 7 ? 7 : j <= 30 ? 30 : null; if (seuil === null) continue;
+  const seuil = j < 0 ? 0 : j <= 7 ? 7 : null; if (seuil === null) continue;
   add({ cle: `doc:${d.id}:${seuil}:${d.date_expiration}`, type: j < 0 ? 'retard' : 'info', sev: j < 0 || j <= 7 ? 'haute' : 'normale', titre: `${d.type}${d.numero ? ' ' + d.numero : ''} ${j < 0 ? 'expiré depuis ' + (-j) + ' j' : 'expire dans ' + j + ' j'} : ${e.nom}`, detail: `${e.code || ''} · expiration ${fr(d.date_expiration)}` }, e.service);
 }
 const compteurDe = e => { // dernier relevé connu
