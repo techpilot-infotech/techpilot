@@ -115,6 +115,21 @@ for (const p of plans || []) {
   const det = [jours !== null ? (jours < 0 ? `échéance dépassée de ${-jours} j` : `dans ${jours} j (${fr(proch)})`) : null, reste !== null ? (reste < 0 ? `compteur dépassé de ${Math.round(-reste)} ${e.unite_compteur || ''}` : `reste ${Math.round(reste)} ${e.unite_compteur || ''}`) : null].filter(Boolean).join(' · ');
   add({ cle: `plan:${p.id}:${base}:${etat}`, type: etat === 'retard' ? 'retard' : 'info', sev: etat === 'retard' ? 'haute' : 'normale', titre: `Entretien ${etat === 'retard' ? 'en retard' : 'à prévoir'} : ${p.libelle} — ${e.nom}`, detail: det }, p.service || e.service, p.responsable_id);
 }
+// Stock de lubrifiants sous le seuil d'alerte (stock du magasin central de Yaoundé) : rappel chaque lundi tant que ce n'est pas réapprovisionné
+{
+  const [arts, mvs] = await Promise.all([get('articles_stock', 'actif=eq.true'), get('mouvements_stock', 'select=article_id,type,quantite,lieu')]);
+  if (arts && mvs) {
+    const lundi = addD(todayStr, -((P(todayStr).getUTCDay() + 6) % 7));
+    const dest = new Map(); dts.forEach(u => dest.set(u.id, u)); chefsDe('MECA-AUTO').forEach(u => dest.set(u.id, u));
+    users.filter(u => u.est_magasinier && u.email).forEach(u => dest.set(u.id, u));
+    for (const a of arts) {
+      const seuil = +a.seuil_alerte || 0; if (seuil <= 0) continue;
+      const q = mvs.filter(m => m.article_id === a.id && m.type !== 'Achat direct' && m.lieu === 'Yaoundé').reduce((x, m) => x + (+m.quantite || 0), 0);
+      if (q > seuil || !dest.size) continue;
+      alertes.push({ cle: `stock:${a.id}:${lundi}`, type: q <= 0 ? 'retard' : 'info', sev: 'haute', titre: `${q <= 0 ? 'Rupture de stock' : 'Stock bas'} : ${a.designation}`, detail: `${Math.round(q * 100) / 100} ${a.unite || ''} à Yaoundé pour un seuil d'alerte de ${seuil}. À réapprovisionner.`, destinataires: dest });
+    }
+  }
+}
 const neuves = alertes.filter(a => !dejaVu.has(a.cle));
 console.log(`Alertes détectées : ${alertes.length} · nouvelles : ${neuves.length}`);
 
