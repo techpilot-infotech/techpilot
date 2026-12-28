@@ -151,6 +151,40 @@ for (const { u, list } of parDest.values()) {
 if (!DRY && dejaGardes && reussies.size) await post('alertes_envoyees', [...reussies].map(cle => ({ cle })), { Prefer: 'resolution=ignore-duplicates,return=minimal' });
 console.log(`Alertes : ${nbMails} email(s), ${nbNotifs} notification(s) dans l'application, ${echecs} échec(s).`);
 
+// ── Relevé kilométrique du samedi (chef MECA-AUTO) ──
+// Samedi : rappel au chef MECA-AUTO. Lundi : liste des véhicules non relevés envoyée au DT et au chef MECA-AUTO.
+{
+  const dowK = P(todayStr).getUTCDay(); // 6 = samedi, 1 = lundi
+  const veh = (equips || []).filter(e => e.immatriculation && e.statut !== 'Réformé').sort((a, b) => String(a.immatriculation).localeCompare(String(b.immatriculation)));
+  const colOk = veh.some(e => 'compteur_date' in e);
+  const chefsAuto = chefsDe('MECA-AUTO');
+  const modes = [];
+  if (E.FORCE_KM) modes.push(E.FORCE_KM); else { if (dowK === 6) modes.push('rappel'); if (dowK === 1) modes.push('retard'); }
+  if (modes.length && !colOk) console.warn('⚠ Relevé km : colonne compteur_date absente, exécutez le script SQL 12.');
+  for (const mode of colOk ? modes : []) {
+    const samedi = mode === 'rappel' ? todayStr : addD(todayStr, -((dowK + 1) % 7));
+    const cle = `km:${mode}:${samedi}`;
+    if (dejaVu.has(cle)) { console.log('Relevé km déjà notifié :', cle); continue; }
+    const aFaire = veh.filter(e => !e.compteur_date || e.compteur_date < samedi);
+    if (mode === 'retard' && !aFaire.length) { console.log('Relevé km : tous les véhicules ont été relevés.'); continue; }
+    const dest = new Map(); chefsAuto.forEach(u => dest.set(u.id, u)); if (mode === 'retard') dts.forEach(u => dest.set(u.id, u));
+    if (!dest.size) { console.warn('Relevé km : aucun chef MECA-AUTO avec email.'); continue; }
+    const lignes = (mode === 'rappel' ? veh : aFaire).map(e => `<tr><td style="padding:5px 8px;border-bottom:1px solid #eef2f6"><b>${esc(e.immatriculation)}</b> ${esc(e.nom || '')}</td><td style="padding:5px 8px;border-bottom:1px solid #eef2f6;text-align:right">${e.compteur_initial != null ? esc(new Intl.NumberFormat('fr-FR').format(+e.compteur_initial).replace(/\u202f|\u00a0/g, ' ')) + ' km' : '—'}</td><td style="padding:5px 8px;border-bottom:1px solid #eef2f6">${e.compteur_date ? fr(e.compteur_date) : 'jamais'}</td></tr>`).join('');
+    const titre = mode === 'rappel' ? `Relevé kilométrique à faire aujourd'hui (${veh.length} véhicules)` : `Relevé kilométrique du ${fr(samedi)} : ${aFaire.length} véhicule(s) non relevé(s)`;
+    const intro = mode === 'rappel' ? 'Bonjour, c\'est samedi : merci de relever le compteur de chaque véhicule et de le saisir dans TECHPILOT (Équipements › « Relevé du samedi »).' : `Les véhicules suivants n'ont pas eu leur relevé kilométrique depuis le samedi ${fr(samedi)}.`;
+    const corps = `<h3 style="margin:0 0 8px">${esc(titre)}</h3><p style="font-size:13px">${intro}</p><table style="width:100%;border-collapse:collapse;font-size:13px"><tr style="background:#0F2A4A;color:#fff"><th style="text-align:left;padding:5px 8px">Véhicule</th><th style="text-align:right;padding:5px 8px">Dernier km</th><th style="text-align:left;padding:5px 8px">Dernier relevé</th></tr>${lignes}</table><p style="margin-top:14px"><a href="${esc(APP)}" style="background:#C0392B;color:#fff;padding:9px 16px;border-radius:6px;text-decoration:none;font-weight:700">Ouvrir TECHPILOT</a></p>`;
+    let ok = true;
+    for (const u of dest.values()) {
+      try {
+        if (u.email) { await mail(u.email, 'TECHPILOT : ' + titre, page('Relevé kilométrique', corps)); nbMails++; }
+        if (!DRY) await post('notifications', [{ destinataire_id: u.id, titre: titre.slice(0, 120), message: mode === 'rappel' ? 'Saisissez le kilométrage de chaque véhicule.' : aFaire.slice(0, 8).map(e => e.immatriculation).join(', '), type: mode === 'rappel' ? 'info' : 'retard', lue: false }]);
+      } catch (err) { ok = false; console.error('Relevé km non envoyé à', u.email, err.message); }
+    }
+    if (ok && !DRY && dejaGardes) await post('alertes_envoyees', [{ cle }], { Prefer: 'resolution=ignore-duplicates,return=minimal' });
+    console.log('Relevé km traité :', titre);
+  }
+}
+
 // ── Rapports automatiques ──
 const dow = P(todayStr).getUTCDay(); // 1 = lundi
 const jourMois = +todayStr.slice(8, 10);
