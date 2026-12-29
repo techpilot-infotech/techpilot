@@ -170,7 +170,7 @@ console.log(`Alertes : ${nbMails} email(s), ${nbNotifs} notification(s) dans l'a
 // Samedi : rappel au chef MECA-AUTO. Lundi : liste des véhicules non relevés envoyée au DT et au chef MECA-AUTO.
 {
   const dowK = P(todayStr).getUTCDay(); // 6 = samedi, 1 = lundi
-  const veh = (equips || []).filter(e => e.immatriculation && e.statut !== 'Réformé').sort((a, b) => String(a.immatriculation).localeCompare(String(b.immatriculation)));
+  const veh = (equips || []).filter(e => e.immatriculation && e.type !== 'Remorque' && e.statut !== 'Réformé').sort((a, b) => String(a.immatriculation).localeCompare(String(b.immatriculation)));
   const colOk = veh.some(e => 'compteur_date' in e);
   const chefsAuto = chefsDe('MECA-AUTO');
   const modes = [];
