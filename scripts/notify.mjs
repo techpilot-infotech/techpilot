@@ -185,13 +185,13 @@ console.log(`Alertes : ${nbMails} email(s), ${nbNotifs} notification(s) dans l'a
     const dest = new Map(); chefsAuto.forEach(u => dest.set(u.id, u)); if (mode === 'retard') dts.forEach(u => dest.set(u.id, u));
     if (!dest.size) { console.warn('Relevé km : aucun chef MECA-AUTO avec email.'); continue; }
     const lignes = (mode === 'rappel' ? veh : aFaire).map(e => `<tr><td style="padding:5px 8px;border-bottom:1px solid #eef2f6"><b>${esc(e.immatriculation)}</b> ${esc(e.nom || '')}</td><td style="padding:5px 8px;border-bottom:1px solid #eef2f6;text-align:right">${e.compteur_initial != null ? esc(new Intl.NumberFormat('fr-FR').format(+e.compteur_initial).replace(/\u202f|\u00a0/g, ' ')) + ' km' : '—'}</td><td style="padding:5px 8px;border-bottom:1px solid #eef2f6">${e.compteur_date ? fr(e.compteur_date) : 'jamais'}</td></tr>`).join('');
-    const titre = mode === 'rappel' ? `Relevé kilométrique à faire aujourd'hui (${veh.length} véhicules)` : `Relevé kilométrique du ${fr(samedi)} : ${aFaire.length} véhicule(s) non relevé(s)`;
-    const intro = mode === 'rappel' ? 'Bonjour, c\'est samedi : merci de relever le compteur de chaque véhicule et de le saisir dans TECHPILOT (Équipements › « Relevé du samedi »).' : `Les véhicules suivants n'ont pas eu leur relevé kilométrique depuis le samedi ${fr(samedi)}.`;
+    const titre = mode === 'rappel' ? `Mise à jour kilométrage à faire aujourd'hui (${veh.length} véhicules)` : `Mise à jour kilométrage du ${fr(samedi)} : ${aFaire.length} véhicule(s) non mis à jour`;
+    const intro = mode === 'rappel' ? 'Bonjour, c\'est samedi : merci de relever le compteur de chaque véhicule et de le saisir dans TECHPILOT (Équipements › « Mise à jour kilométrage »).' : `Les véhicules suivants n'ont pas eu leur mise à jour du kilométrage depuis le samedi ${fr(samedi)}.`;
     const corps = `<h3 style="margin:0 0 8px">${esc(titre)}</h3><p style="font-size:13px">${intro}</p><table style="width:100%;border-collapse:collapse;font-size:13px"><tr style="background:#0F2A4A;color:#fff"><th style="text-align:left;padding:5px 8px">Véhicule</th><th style="text-align:right;padding:5px 8px">Dernier km</th><th style="text-align:left;padding:5px 8px">Dernier relevé</th></tr>${lignes}</table><p style="margin-top:14px"><a href="${esc(APP)}" style="background:#C0392B;color:#fff;padding:9px 16px;border-radius:6px;text-decoration:none;font-weight:700">Ouvrir TECHPILOT</a></p>`;
     let ok = true;
     for (const u of dest.values()) {
       try {
-        if (u.email) { await mail(u.email, 'TECHPILOT : ' + titre, page('Relevé kilométrique', corps)); nbMails++; }
+        if (u.email) { await mail(u.email, 'TECHPILOT : ' + titre, page('Mise à jour kilométrage', corps)); nbMails++; }
         if (!DRY) await post('notifications', [{ destinataire_id: u.id, titre: titre.slice(0, 120), message: mode === 'rappel' ? 'Saisissez le kilométrage de chaque véhicule.' : aFaire.slice(0, 8).map(e => e.immatriculation).join(', '), type: mode === 'rappel' ? 'info' : 'retard', lue: false }]);
       } catch (err) { ok = false; console.error('Relevé km non envoyé à', u.email, err.message); }
     }
